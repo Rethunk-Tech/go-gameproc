@@ -6,9 +6,6 @@ package, names no game, and carries no game data: every program name comes from 
 
 ## Gate
 
-`gate` is the command. Each override in `.gate.toml` is there because a runner
-cannot resolve that check from PATH.
-
 Only the `windows-latest` test job runs `exe_windows_test.go`, `console_windows_test.go`, `stop_windows_test.go`
 and the Windows branch of `live_test.go` (Toolhelp listing, job objects, suspended start). `TestStopAsksAWineGameToCloseFirst` needs `/bin/sh`
 and the Flatpak tests need `FLATPAK_ID`, so both are Unix-only. Real processes come from the test binary itself:
