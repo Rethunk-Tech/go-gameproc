@@ -4,7 +4,6 @@ package gameproc
 
 import (
 	"path/filepath"
-	"slices"
 	"strings"
 	"time"
 	"unsafe"
@@ -21,11 +20,12 @@ func Processes(_ string, names ...string) ([]Process, error) {
 		return nil, err
 	}
 	defer func() { _ = windows.CloseHandle(snap) }()
+	want := foldedNames(names)
 	entry := windows.ProcessEntry32{Size: uint32(unsafe.Sizeof(windows.ProcessEntry32{}))}
 	var out []Process
 	for err = windows.Process32First(snap, &entry); err == nil; err = windows.Process32Next(snap, &entry) {
-		exe := trimExe(windows.UTF16ToString(entry.ExeFile[:]))
-		if slices.ContainsFunc(names, func(name string) bool { return strings.EqualFold(exe, trimExe(name)) }) {
+		exe := strings.ToLower(trimExe(windows.UTF16ToString(entry.ExeFile[:])))
+		if _, ok := want[exe]; ok {
 			if path, start := imagePath(entry.ProcessID); !systemProgram(path) {
 				out = append(out, Process{PID: int(entry.ProcessID), Exe: path, Start: start})
 			}
@@ -37,8 +37,19 @@ func Processes(_ string, names ...string) ([]Process, error) {
 // Named reports whether p is one of names, as Processes matched it. A process whose image path was unreadable may be
 // any of them.
 func (p Process) Named(names ...string) bool {
-	exe := trimExe(filepath.Base(p.Exe))
-	return p.Exe == "" || slices.ContainsFunc(names, func(name string) bool { return strings.EqualFold(exe, trimExe(name)) })
+	if p.Exe == "" {
+		return true
+	}
+	_, ok := foldedNames(names)[strings.ToLower(trimExe(filepath.Base(p.Exe)))]
+	return ok
+}
+
+func foldedNames(names []string) map[string]struct{} {
+	m := make(map[string]struct{}, len(names))
+	for _, n := range names {
+		m[strings.ToLower(trimExe(n))] = struct{}{}
+	}
+	return m
 }
 
 // imagePath is the executable path and creation time of pid, or empty when the process cannot be opened.

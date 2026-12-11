@@ -6,6 +6,10 @@ Notable changes to `go-gameproc`. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Matching many program names against the process table looks up a set instead of comparing every pair.
+
 ## [0.1.3] - 2026-11-21
 
 ### Fixed

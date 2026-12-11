@@ -386,6 +386,50 @@ func TestEarlyReturnsOnNothingToAskAbout(t *testing.T) {
 	}
 }
 
+func TestRunsAnySetMatchesPairwise(t *testing.T) {
+	oldRuns := func(args []string, name string) bool {
+		is := func(a string) bool {
+			base := filepath.Base(strings.ReplaceAll(a, `\`, "/"))
+			if ext := strings.ToLower(filepath.Ext(base)); ext == ".exe" || ext == ".dll" {
+				return strings.EqualFold(strings.TrimSuffix(base, filepath.Ext(base)), trimExe(name))
+			}
+			return base == name
+		}
+		if len(args) == 0 {
+			return false
+		}
+		if is(args[0]) {
+			return !systemProgram(args[0])
+		}
+		return hosted(args) && len(args) > 1 && is(args[1])
+	}
+	oldAny := func(args, names []string) bool {
+		for _, name := range names {
+			if oldRuns(args, name) {
+				return true
+			}
+		}
+		return false
+	}
+	cases := []struct {
+		name  string
+		args  []string
+		names []string
+	}{
+		{"case of a Linux name", []string{"Game"}, []string{"game"}},
+		{"case of an exe", []string{`Z:\g\GAME.EXE`}, []string{"game"}},
+		{"exe suffix on the wanted name", []string{`Z:\g\My Game.exe`}, []string{"My Game.exe"}},
+		{"full path in argv0", []string{"/opt/games/Game"}, []string{"Game"}},
+		{"suffix-only wanted name", []string{"Game"}, []string{"dir/Game"}},
+		{"empty name list", []string{"Game"}, nil},
+	}
+	for _, tc := range cases {
+		if got, want := runsAny(tc.args, tc.names), oldAny(tc.args, tc.names); got != want {
+			t.Errorf("%s: set %v pairwise %v args=%q names=%q", tc.name, got, want, tc.args, tc.names)
+		}
+	}
+}
+
 func TestStatusOfNamesTheSignal(t *testing.T) {
 	if got := StatusOf(nil); got != (Status{}) {
 		t.Errorf("nil: %+v", got)

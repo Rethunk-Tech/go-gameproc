@@ -14,24 +14,59 @@ import (
 	"github.com/Rethunk-Tech/go-safefs"
 )
 
-// runs reports whether args start the program name, directly or through dotnet or mono.
-func runs(args []string, name string) bool {
-	is := func(a string) bool {
-		// Wine and Proton processes carry the Windows path of the game as their program, and Windows names ignore
-		// case. A Linux name is matched exactly: ignoring case there would make /bin/sh a program called "SH".
-		base := filepath.Base(strings.ReplaceAll(a, `\`, "/"))
-		if ext := strings.ToLower(filepath.Ext(base)); ext == ".exe" || ext == ".dll" {
-			return strings.EqualFold(strings.TrimSuffix(base, filepath.Ext(base)), trimExe(name))
-		}
-		return base == name
+// nameIndex is the wanted names, keyed once per Processes call as runs compared them: exact base for a Linux
+// name, lower-case stem for a .exe or .dll.
+type nameIndex struct {
+	exact  map[string]struct{}
+	folded map[string]struct{}
+}
+
+func indexNames(names []string) nameIndex {
+	idx := nameIndex{
+		exact:  make(map[string]struct{}, len(names)),
+		folded: make(map[string]struct{}, len(names)),
 	}
+	for _, n := range names {
+		idx.exact[n] = struct{}{}
+		idx.folded[strings.ToLower(trimExe(n))] = struct{}{}
+	}
+	return idx
+}
+
+// comparableArg is the base name runs matched against, plus whether that match folded case (.exe/.dll).
+// Wine and Proton carry the Windows path of the game as their program, and Windows names ignore case. A Linux
+// name is matched exactly: ignoring case there would make /bin/sh a program called "SH".
+func comparableArg(a string) (key string, fold bool) {
+	base := filepath.Base(strings.ReplaceAll(a, `\`, "/"))
+	if ext := strings.ToLower(filepath.Ext(base)); ext == ".exe" || ext == ".dll" {
+		return strings.ToLower(strings.TrimSuffix(base, filepath.Ext(base))), true
+	}
+	return base, false
+}
+
+func (idx nameIndex) hasArg(a string) bool {
+	key, fold := comparableArg(a)
+	if fold {
+		_, ok := idx.folded[key]
+		return ok
+	}
+	_, ok := idx.exact[key]
+	return ok
+}
+
+func (idx nameIndex) runs(args []string) bool {
 	if len(args) == 0 {
 		return false
 	}
-	if is(args[0]) {
+	if idx.hasArg(args[0]) {
 		return !systemProgram(args[0])
 	}
-	return hosted(args) && len(args) > 1 && is(args[1])
+	return hosted(args) && len(args) > 1 && idx.hasArg(args[1])
+}
+
+// runs reports whether args start the program name, directly or through dotnet or mono.
+func runs(args []string, name string) bool {
+	return indexNames([]string{name}).runs(args)
 }
 
 // hosted reports whether args run a program through dotnet or mono, which then is the second argument.
@@ -45,12 +80,7 @@ func hosted(args []string) bool {
 
 // runsAny reports whether args start any of names.
 func runsAny(args, names []string) bool {
-	for _, name := range names {
-		if runs(args, name) {
-			return true
-		}
-	}
-	return false
+	return indexNames(names).runs(args)
 }
 
 // Named reports whether p is one of names, as Processes matched it.
@@ -63,6 +93,7 @@ func Processes(procDir string, names ...string) ([]Process, error) {
 	if procDir == "/proc" && flatpak.Inside() {
 		return hostProcesses(names)
 	}
+	idx := indexNames(names)
 	entries, err := os.ReadDir(procDir)
 	if err != nil {
 		return nil, err
@@ -78,7 +109,7 @@ func Processes(procDir string, names ...string) ([]Process, error) {
 			continue
 		}
 		args := strings.Split(string(bytes.TrimRight(raw, "\x00")), "\x00")
-		if !runsAny(args, names) {
+		if !idx.runs(args) {
 			continue
 		}
 		p := Process{PID: pid, Args: args}
@@ -150,6 +181,7 @@ func hostProcesses(names []string) ([]Process, error) {
 }
 
 func parseHostProcesses(out string, names ...string) []Process {
+	idx := indexNames(names)
 	starts, cmdlines, _ := strings.Cut(out, "\x00")
 	start := map[int]time.Time{}
 	exe := map[int]string{}
@@ -168,7 +200,7 @@ func parseHostProcesses(out string, names ...string) []Process {
 	var procs []Process
 	cur := Process{PID: -1}
 	flush := func() {
-		if cur.PID < 0 || !runsAny(cur.Args, names) {
+		if cur.PID < 0 || !idx.runs(cur.Args) {
 			return
 		}
 		cur.Exe = exe[cur.PID]
