@@ -11,8 +11,8 @@ tool (
 )
 
 require (
-	github.com/Rethunk-Tech/go-desktopenv v0.9.3
-	github.com/Rethunk-Tech/go-safefs v0.10.0
+	github.com/Rethunk-Tech/go-desktopenv v0.9.4
+	github.com/Rethunk-Tech/go-safefs v0.10.1
 	golang.org/x/sys v0.51.0
 )
 
