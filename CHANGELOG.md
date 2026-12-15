@@ -6,6 +6,10 @@ Notable changes to `go-gameproc`. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Updated dependencies (go-desktopenv v0.9.4, go-safefs v0.10.1).
+
 ## [0.1.4] - 2026-12-10
 
 ### Fixed
