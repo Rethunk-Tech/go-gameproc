@@ -92,7 +92,7 @@ func localHost(t *testing.T) {
 	old := hostOutput
 	t.Cleanup(func() { hostOutput = old })
 	hostOutput = func(name string, args ...string) ([]byte, error) {
-		return exec.CommandContext(t.Context(), name, args...).Output() //nolint:gosec // G204: the test runs the host script on this machine
+		return exec.CommandContext(t.Context(), name, args...).Output()
 	}
 }
 
@@ -107,14 +107,14 @@ func startedAs(t *testing.T, name string) (pid int, done <-chan error) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	b, err := os.ReadFile(self) //nolint:gosec // G304: self is this test binary, from os.Executable
+	b, err := os.ReadFile(self)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(exe, b, 0o700); err != nil { //nolint:gosec // G306: an executable copy in the test's own folder
+	if err := os.WriteFile(exe, b, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	cmd := exec.CommandContext(t.Context(), exe, "-test.run=^$") //nolint:gosec // G204: a copy of this test binary made by the test
+	cmd := exec.CommandContext(t.Context(), exe, "-test.run=^$")
 	cmd.Env = append(os.Environ(), helperEnv+"=sleep")
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)

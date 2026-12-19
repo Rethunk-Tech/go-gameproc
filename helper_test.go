@@ -36,7 +36,7 @@ func helper(mode string) {
 		n, _ := strconv.Atoi(strings.TrimPrefix(mode, "exit="))
 		os.Exit(n)
 	case mode == "spawn":
-		child := exec.CommandContext(context.Background(), os.Args[0], "-test.run=^$") //nolint:gosec // G204: re-executes the test binary
+		child := exec.CommandContext(context.Background(), os.Args[0], "-test.run=^$")
 		child.Env = append(os.Environ(), helperEnv+"=sleep")
 		if err := child.Start(); err != nil {
 			os.Exit(2)
@@ -56,7 +56,7 @@ func helper(mode string) {
 // helperCmd is the test binary set to run mode, not yet started.
 func helperCmd(t *testing.T, mode string) *exec.Cmd {
 	t.Helper()
-	cmd := exec.CommandContext(t.Context(), os.Args[0], "-test.run=^$") //nolint:gosec // G204: re-executes the test binary
+	cmd := exec.CommandContext(t.Context(), os.Args[0], "-test.run=^$")
 	cmd.Env = append(os.Environ(), helperEnv+"="+mode)
 	return cmd
 }

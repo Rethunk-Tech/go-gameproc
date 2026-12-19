@@ -8,12 +8,12 @@ import (
 )
 
 func TestProcessesFindsAnUpperCaseExe(t *testing.T) {
-	src, err := os.ReadFile(os.Args[0]) //nolint:gosec // G703: the test binary itself
+	src, err := os.ReadFile(os.Args[0])
 	if err != nil {
 		t.Fatal(err)
 	}
 	dst := filepath.Join(t.TempDir(), "HELPER.EXE")
-	//nolint:gosec // G703: dst is in the test's own temp folder
+
 	if err := os.WriteFile(dst, src, 0o600); err != nil {
 		t.Fatal(err)
 	}
