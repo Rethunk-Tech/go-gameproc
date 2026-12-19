@@ -49,7 +49,7 @@ func pidfdExited(fd int, grace time.Duration) bool {
 		if left <= 0 {
 			return false
 		}
-		fds := []unix.PollFd{{Fd: int32(fd), Events: unix.POLLIN}} //nolint:gosec // G115: a descriptor fits int32
+		fds := []unix.PollFd{{Fd: int32(fd), Events: unix.POLLIN}}
 		n, err := unix.Poll(fds, int(left.Milliseconds())+1)
 		if errors.Is(err, syscall.EINTR) {
 			continue
@@ -69,7 +69,7 @@ func pidfdWait(pid int, start time.Time) (ok bool) {
 		return true
 	}
 	for {
-		fds := []unix.PollFd{{Fd: int32(fd), Events: unix.POLLIN}} //nolint:gosec // G115: a descriptor fits int32
+		fds := []unix.PollFd{{Fd: int32(fd), Events: unix.POLLIN}}
 		n, err := unix.Poll(fds, -1)
 		if errors.Is(err, syscall.EINTR) {
 			continue
